@@ -1,0 +1,213 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=apple-mobile-web-app-capable content=yes><title>Folio • Planner</title>
+<style>
+*{box-sizing:border-box}body{background:#f9f7f0;color:#203d36;font:15px system-ui;margin:auto;max-width:740px;padding:22px 17px 130px}button,input,select{font:inherit;color:inherit;border:none;background:none;padding:0}button{cursor:pointer;min-height:42px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #d9dacf;padding-bottom:14px}strong,h1,h2{font:normal 31px Georgia,serif;letter-spacing:-1px}h1{font-size:36px;margin:24px 0 18px}h2{font-size:24px;margin:0 0 12px}small,label{font:600 11px system-ui;letter-spacing:1.4px;text-transform:uppercase;color:#62736c}p{line-height:1.5}section,dialog{background:white;border:1px solid #e4e3d9;border-radius:20px;padding:17px;margin:14px 0}dialog{margin:auto;width:min(94%,460px);color:inherit;max-height:85dvh}dialog::backdrop{background:#102b2866}.pill,.primary{border-radius:30px;background:#e2ebdf;padding:0 15px;font-weight:550;font-size:14px}.primary,.hero{background:#174e43;color:white}.hero{position:relative;overflow:hidden;border:none;padding:22px}.hero small{color:#cbe2ce}.hero svg{position:absolute;right:-10px;top:-10px;width:135px;opacity:.8;pointer-events:none}.hero h2{font-size:30px;margin:10px 0 20px}.item{display:flex;gap:9px;align-items:center;border-bottom:1px solid #85998b35;padding:4px 0;position:relative}.item:last-child{border:none}.text{text-align:left;flex:1;overflow-wrap:anywhere;min-width:0}.done{text-decoration:line-through;opacity:.62}.dots{font-size:23px;width:38px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles section{margin:0;padding:14px;min-width:0}.tiles section:nth-child(2){background:#f7e4d8}.tiles section:nth-child(3){background:#e4ebe0}.tiles section:nth-child(4){background:#eee8f6}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}.grid button{background:white;border-radius:7px;min-height:70px;display:flex;align-items:center;flex-direction:column;padding:6px 1px;gap:3px}.grid small{padding:9px 0}.grid span{font-size:11px;background:#fae2cb;color:#734120;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grid .today{box-shadow:inset 0 0 0 2px #21604d}.tag{font-size:12px;color:#955329}.muted{color:#60736a;font-size:13px}.hour{width:49px;font-size:13px;font-variant-numeric:tabular-nums}.arr{font:26px Georgia;width:39px;background:white;border-radius:50%}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:white;width:min(100%,740px);padding:9px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e6e4dc;z-index:3}nav button{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;padding:6px;border-radius:15px}nav svg{width:23px;height:23px}.active{background:#e2ebdf}input,select{width:100%;background:#f5f5ef;border-radius:10px;padding:12px;margin:6px 0 15px;font-size:16px;min-width:0}input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#24634f}.danger{color:#a23e23}dialog .primary{width:100%;margin-top:12px}.add{font-size:22px;width:38px}#warn{color:maroon}
+textarea{width:100%;background:#f5f5ef;font:16px system-ui;border:0;border-radius:10px;padding:12px;margin-top:8px;color:inherit}
+.matrix{display:grid;grid-template-columns:1.9fr repeat(4,1fr);gap:4px;align-items:center}.matrix b{font-size:13px;font-weight:500}.matrix button{border-radius:9px;font-weight:600}.l0{background:#1e70cc;color:white}.l1{background:#dfedff;color:#124fa0}.l2{background:#ededef;color:#57575d}.legend{display:flex;gap:6px;margin-bottom:10px}.legend span{padding:6px 11px;font-size:13px;border-radius:10px}.card{width:100%;padding:12px 14px;text-align:left;border-radius:13px;margin:4px 0;overflow-wrap:anywhere;line-height:1.4}.card small{color:inherit;float:right;font-size:10px;letter-spacing:.6px;margin-top:4px}.card div{clear:both;margin-top:4px;font-size:14px}.card b{font-size:14px}summary{padding:12px 0;cursor:pointer;font-size:14px}
+.grid .Holiday{background:#dbeee5;color:#17523e}.grid .Event{background:#dceaff;color:#134995}.grid span{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.25;padding:3px 1px;border-radius:4px}
+</style><header><strong>✳ Folio</strong><button class=primary onclick="assist()">✧ Plan with me</button></header><div class=row><button id=sync class=muted onclick="inbox()">Connecting…</button><button class=muted onclick="inbox()">Sheets &amp; sync</button></div><div id=warn></div><main></main><nav></nav><dialog></dialog>
+<script>
+const $=s=>document.querySelector(s),modal=$('dialog'),now=new Date(),date=(y,m,d)=>new Date(y,m,d,12),plus=(d,n)=>date(d.getFullYear(),d.getMonth(),d.getDate()+n),fmt=(d,opt)=>d.toLocaleDateString('en-GB',opt),key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,0),String(d.getDate()).padStart(2,0)].join('-'),day=d=>fmt(d,{weekday:'short',day:'numeric',month:'short'}),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),hours=Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00')
+const YEAR=+'__YEAR__'
+let D=now.getFullYear()<YEAR?date(YEAR,0,1):now,v=0,A=[],Y,M,Q,K,W,ideas=[]
+function save(){modal.close();render();changed()}
+function go(i,d=D){v=i;D=d;render();scrollTo(0,0)}
+function move(n){if(!v)return;go(v,v<2?date(Y+n*(v===0),M+n*(v===1),1):plus(D,n*(v===2?7:1)))}
+const get=k=>A.filter(a=>!a.cell&&a.k===k),btn=(t,f,c='pill')=>'<button class="'+c+'" onclick="'+f+'">'+t+'</button>',add=k=>btn('＋',"edit('"+k+"')",'add'),line=a=>'<div class=item>'+(a.type==='Task'?'<input type=checkbox aria-label="Complete" '+(a.done?'checked':'')+' onchange="A['+A.indexOf(a)+'].done=this.checked;save()">':'')+btn((a.h?'<b>'+a.h+'</b> · ':'')+esc(a.t)+((a.rolls||0)>=3?' · Do, shrink or drop':'')+(a.type&&a.type!=='Task'?' <span class=tag>'+a.type+'</span>':''),'edit(null,'+A.indexOf(a)+')','text '+(a.done?'done':''))+'</div>',list=k=>get(k).map(line).join(''),block=(k,t)=>'<section><div class=row><small>'+t+'</small>'+add(k)+'</div>'+list(k)+'</section>'
+let dates=[],prefs={},menu=[],schedule=[],bank={}
+function setMode(m){prefs[K]=m;render();changed()}
+function rhythm(d){
+let k=key(d),i=d.getDay(),m=prefs[k]||'Usual',meal=menu[(i+6)%7][1],focus=menu[(i+6)%7][2]
+if(m==='Travel')return ['Travel · Keep it light',[['','Keep one small habit going. Everything else can wait.']]]
+if(m==='Hard day')return ['Smallest version counts',[['','Choose one small step, then rest.']]]
+if(m==='Late home')return ['Home late',[['','Skip the evening activity. Eat and rest.']]]
+let r=schedule.map(([h,t])=>[h,t.replaceAll('{meal}',meal).replaceAll('{activity}',focus)])
+if(m==='Restart')return ['First three days back · No catch-up',r.filter(([h])=>h<'09:00'||h>='21:00')]
+if(i===0||i===6)return [meal+' · '+focus,[['',meal+' · '+focus],...(!i?[['','Review the week and choose next week’s priorities.']]:[])]]
+return [meal+' · '+focus,r]
+}
+function dayInfo(d){
+let k=key(d)
+return dates.filter(x=>x[3]!=='Cancelled').filter(([b,e,t,s,c])=>c==='Exhibition'?k===b||k===e:k>=b&&k<=e).map(([b,e,t,s,c])=>({t:(s==='Idea'?'Idea · ':'')+t+(c==='Exhibition'?(k===b?' opens':' ends'):''),s,c}))
+}
+function refs(d){return (bank[key(d)]&&!get(key(d)).some(a=>a.t===bank[key(d)])?'<p>'+esc(bank[key(d)])+'</p>':'')+dayInfo(d).map(a=>'<p class=muted>'+esc(a.s)+' · '+esc(a.c)+'<br><b>'+esc(a.t.replace(/^Idea · /,''))+'</b></p>').join('')}
+function routine(){
+let [t,r]=rhythm(D)
+return '<section><small>Daily rhythm</small><select aria-label="Day routine" onchange="setMode(this.value)">'+['Usual','Late home','Hard day','Travel','Restart'].map(m=>'<option '+(m===prefs[K]?'selected':'')+'>'+m+'</option>').join('')+'</select>'+r.filter(a=>!a[0]).map(a=>'<p>'+esc(a[1])+'</p>').join('')+skipped()+refs(D)+'<details><summary>Daily rules & review</summary><p>Choose your top three. After three moves, do it, shrink it or drop it. Replace a goal when adding a new one.</p><p>After travel, restart mornings and bedtime first. Resume evenings after three days. Skip missed days.</p></details></section>'
+}
+let moves={}
+function readMoves(text){let o={};for(let x of (text||'').split('; ').filter(Boolean)){let [,from,to,state]=/^(\d\d:\d\d)(?:>(\d\d:\d\d))?(?: (done|skipped))?$/.exec(x)||[];if(from)o[from]={to:to||from,state:state||''}}return o}
+function setMove(from,to,state){let o=readMoves(moves[K]);if(to===from&&!state)delete o[from];else o[from]={to,state};let text=Object.keys(o).sort().map(f=>f+(o[f].to!==f?'>'+o[f].to:'')+(o[f].state?' '+o[f].state:'')).join('; ');if(text)moves[K]=text;else delete moves[K];if(modal.open)modal.close();render();changed()}
+function dayRoutine(){let o=readMoves(moves[K]);return rhythm(D)[1].filter(a=>a[0]).map(([from,t])=>({from,t,to:o[from]?.to||from,state:o[from]?.state||''})).sort((a,b)=>a.to.localeCompare(b.to))}
+function hints(h){return dayRoutine().filter(a=>a.state!=='skipped'&&a.to.slice(0,2)===h.slice(0,2)).map(a=>'<div class=item style="margin:5px 0;background:#e6eee6;padding:4px 8px;border:0;border-radius:8px;font-size:14px"><input type=checkbox aria-label="Done: '+esc(a.t)+'" '+(a.state==='done'?'checked':'')+' onchange="setMove(\''+a.from+'\',\''+a.to+'\',this.checked?\'done\':\'\')">'+btn(esc(a.to)+' · '+esc(a.t),'editRoutine(\''+a.from+'\')','text '+(a.state==='done'?'done':''))+'</div>').join('')}
+function editRoutine(from){let a=dayRoutine().find(x=>x.from===from);if(!a)return
+show(esc(a.t),'<p class=muted>Changes here are for '+day(D)+' only. Usual time '+from+'.</p><form><label>Time<input type=time required name=to value="'+a.to+'"></label><button class=primary>Save</button></form>'+btn('Skip this day',"setMove('"+from+"','"+a.to+"','skipped')")+(a.to!==from||a.state?btn('Back to usual',"setMove('"+from+"','"+from+"','')"):''))
+$('form').onsubmit=e=>{e.preventDefault();let to=new FormData(e.target).get('to');if(to)setMove(from,to.slice(0,5),a.state==='skipped'?'':a.state)}}
+function skipped(){let r=dayRoutine().filter(a=>a.state==='skipped');return r.length?'<p class=muted>Skipped: '+r.map(a=>btn(esc(a.t),"editRoutine('"+a.from+"')",'text')).join(' ')+'</p>':''}
+function overdue(){let items=A.filter(a=>a.type==='Task'&&a.k<K&&!a.done);return items.length?'<details><summary>Unfinished from earlier days ('+items.length+')</summary>'+items.map(line).join('')+'</details>':''}
+
+const levels=['Main focus','Steady','Light'],months=['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec']
+let plan=[]
+let q=0,tab=-1
+function focus(i,j){return A.find(a=>a.cell===i+'-'+j)||{cell:i+'-'+j,k:YEAR+' Q'+(j+1),t:plan[i][j+2],level:+plan[i][1][j]}}
+function change(i,j){
+let a=focus(i,j)
+show(esc(plan[i][0]),'<p>'+months[j]+' '+YEAR+'</p><form><label>Focus level<select id=level>'+levels.map((x,l)=>'<option value="'+l+'" '+(l===a.level?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Priority<textarea required rows=4 id=priority>'+esc(a.t)+'</textarea></label><button class=primary>Save priority</button></form>')
+$('form').onsubmit=e=>{e.preventDefault();let t=$('#priority').value.trim();if(!t)return;a.t=t;a.level=+$('#level').value;if(!A.includes(a))A.push(a);save()}
+}
+function cards(j,monthly=false){
+let rows=plan.map((p,i)=>{let a=focus(i,j);return {l:a.level,html:btn('<b>'+esc(p[0])+'</b><small>'+levels[a.level]+'</small><div>'+esc(a.t)+'</div>','change('+i+','+j+')','card l'+a.level)}})
+let html=x=>x.map(r=>r.html).join('')
+return monthly?html(rows.filter(r=>!r.l))+'<details><summary>All other priorities ('+rows.filter(r=>r.l).length+')</summary>'+html(rows.filter(r=>r.l))+'</details>':html(rows)
+}
+function annual(){
+let s='<h2>Annual priorities</h2><div class=legend>'+levels.map((l,i)=>'<span class=l'+i+'>'+l+'</span>').join('')+'</div><div class=matrix><small>'+YEAR+'</small>'
+for(let j=0;j<4;j++)s+=btn('Q'+(j+1),'selectQ('+j+')',j===q?'active':'')
+plan.forEach((p,i)=>{s+='<b>'+esc(p[0])+'</b>';for(let j=0;j<4;j++){let a=focus(i,j);s+='<button aria-label="'+esc(p[0])+' Q'+(j+1)+' '+levels[a.level]+'" class="l'+a.level+'" onclick="change('+i+','+j+')">'+['●','◐','○'][a.level]+'</button>'}})
+return s+'</div><p class=muted>Tap a cell to edit. Choose a quarter to see its plan.</p><div class=row><small>'+months[q]+'</small>'+btn('Open month ↗','go(1,date(YEAR,q*3,1))')+'</div><h2>'+months[q]+' focus</h2>'+cards(q)+block(''+YEAR,'Additional annual priorities')+block(YEAR+' Q'+(q+1),'Additional quarterly priorities')
+}
+function selectQ(j){q=j;render()}
+function monthItems(d){
+let k=key(d),items=get(k).filter(a=>['Holiday','Event','Deadline'].includes(a.type)&&!a.done)
+if(bank[k])items.push({t:bank[k],type:'Holiday'})
+for(let [b,e,t,status,c] of dates)if(status!=="Cancelled"&&k>=b&&k<=e){
+if(c==='Deadline'&&status!=='Idea')items.push({type:'Deadline',t})
+if(['Booked','Confirmed'].includes(status)&&c!=='Deadline')items.push({type:'Event',t})
+}
+return items.filter((a,i)=>items.findIndex(b=>b.t.toLowerCase()===a.t.toLowerCase())===i)
+}
+
+
+function render(){
+if(v===0&&D.getFullYear()!==YEAR)D=date(YEAR,q*3,1)
+Y=D.getFullYear();M=D.getMonth();Q=Y+' Q'+(1+Math.floor(M/3));K=key(D);W=plus(D,-((D.getDay()+6)%7))
+let title=[Y,fmt(D,{month:'long',year:'numeric'}),day(W).slice(4)+' – '+day(plus(W,6)).slice(4),day(D)][v],s='<div class=row><h1>'+title+'</h1><div style="display:flex;gap:5px">'+btn('‹','move(-1)','arr')+btn('›','move(1)','arr')+'</div></div>'
+if(!v){s='<h1>'+YEAR+'</h1>'+annual()
+}else if(v===1){
+s+='<div class=grid>'+['M','T','W','T','F','S','S'].map(t=>'<small>'+t+'</small>').join('')+'<i></i>'.repeat((date(Y,M,1).getDay()+6)%7)
+for(let i=1;i<=date(Y,M+1,0).getDate();i++){let k=key(date(Y,M,i)),a=monthItems(date(Y,M,i));s+=btn(i+a.slice(0,2).map(x=>'<span class="'+x.type+'">'+esc(x.t)+'</span>').join('')+(a.length>2?'+'+(a.length-2):''),'go(3,date(Y,M,'+i+'))',key(now)===k?'today':'')}
+s+='</div><p>'+btn('＋ Add entry',"edit(K)")+'</p>'
+}else if(v===2){
+s+=block('W'+key(W),'Weekly priorities')
+for(let i=0;i<7;i++){let d=plus(W,i),k=key(d);s+='<section><div class=row>'+btn(day(d)+' ↗','go(3,plus(W,'+i+'))','text')+add(k)+'</div>'+'<p class=muted>'+esc(rhythm(d)[0])+'</p>'+refs(d)+get(k).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99')).map(line).join('')+'</section>'}
+}else{
+s+=block('P'+K,'Top three')+routine()+overdue()+'<section><div class=row><small>Tasks & all-day events</small>'+add(K)+'</div>'+get(K).filter(a=>!a.h&&!a.done).map(line).join('')+(get(K).some(a=>a.done)?'<details><summary>Completed</summary>'+get(K).filter(a=>a.done).map(line).join('')+'</details>':'')+'</section><section><h2>Schedule</h2>'
+for(let h of [...hours.slice(6),...hours.slice(0,6)])s+='<div class=item><span class=hour>'+h+'</span><div style="flex:1;min-width:0">'+hints(h)+get(K).filter(a=>!a.done&&a.h&&a.h.slice(0,2)===h.slice(0,2)).sort((a,b)=>a.h.localeCompare(b.h)).map(line).join('')+'</div>'+btn('＋',"edit(K,-1,'"+h+"')",'add')+'</div>'
+s+='</section>'
+}
+$('main').innerHTML=s
+$('nav').innerHTML=['Year','Month','Week','Day','Today'].map((t,i)=>btn('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="'+['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M8 14h1 M14 14h1 M8 17h1','M3 5h18v15H3z M9 5v15 M15 5v15','M5 4h14v16H5z M9 9h6 M9 13h6','M12 3a9 9 0 1 0 .01 0 M12 7v5l4 2'][i]+'"/></svg>'+t,i===4?'go(3,now)':'go('+i+')',i===v?'active':'')).join('')
+}
+function show(t,s){modal.innerHTML='<div class=row><h2>'+t+'</h2>'+btn('×','modal.close()','dots')+'</div>'+s;modal.showModal()}
+function edit(k,i=-1,h=''){
+let a=A[i]||{k,h,t:''},daily=a.k.length===10,opts=(arr,val)=>arr.map(x=>'<option '+(x===val?'selected':'')+'>'+x+'</option>').join('')
+show(daily?'Plan an entry':'Set a priority','<form><label>Title<input name=titleText required maxlength=120 value="'+esc(a.t)+'"></label>'+(daily?'<label>Type<select name=kind>'+opts(['Task','Event','Deadline','Holiday'],a.type||(v===1?'Event':'Task'))+'</select></label><label>Date<input type=date required name=dt value="'+a.k+'"></label><label>Time (optional)<input type=time name=hr value="'+(a.h||'')+'"></label>':'')+'<button class=primary>Save</button></form>'+(i>=0?btn('Delete','A.splice('+i+',1);save()','danger'):''))
+$('form').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),t=f.get('titleText').trim();if(!t)return;let b={...a,t};if(daily){b.k=f.get('dt');if(a.type==="Task"&&b.k>a.k)b.rolls=(a.rolls||0)+1;b.type=f.get('kind');b.h=f.get('hr')||'';if(b.type!=='Task')b.done=false}if(i<0&&b.k==='P'+K&&get(b.k).length>=3){alert('Edit or remove one of your top three first.');return}if(i<0)A.push(b);else A[i]=b;save()}
+}
+function assist(){if(!base)return sync();if(Object.keys(drafts).length)return inbox();
+let k=K<key(now)?key(now):K,items=get(k),free=hours.slice(9,19).filter(h=>!items.some(a=>a.h&&a.h.slice(0,2)===h.slice(0,2))&&!(k===key(now)&&+h.slice(0,2)<=new Date().getHours())),q=k.slice(0,4)+' Q'+Math.ceil(+k.slice(5,7)/3)
+ideas=[]
+function offer(a,why){if(free.length&&!items.some(b=>b.t===a.t&&b.h)&&!ideas.some(b=>b.a.t===a.t))ideas.push({a,why,h:free.shift()})}
+if(['Travel','Restart','Hard day','Late home'].includes(prefs[k])){show('Protected day','<p>'+prefs[k]+' · Extra scheduling is paused. You can still add entries manually.</p>');return}
+if(!items.some(a=>a.type==='Holiday'&&!a.h)){
+for(let a of [...get('P'+k),...get('W'+key(plus(date(...[+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8)]),-((new Date(k+'T12:00').getDay()+6)%7)))),...get(q),...get(k.slice(0,4))]){if(!ideas.length)offer(a,'Protect time for a priority')}
+for(let a of [...items,...A.filter(a=>a.k<k)])if(a.type==='Task'&&!a.done&&(a.rolls||0)<3&&(a.k<k||!a.h)&&ideas.length<4)offer(a,a.k<k?'Move from '+a.k:'Schedule task')
+}
+show('Plan with me','<p>'+day(new Date(k+'T12:00'))+' · '+free.concat(ideas).length+' open hourly slots from 09:00 to 19:00</p>'+(ideas.length?ideas.map(({a,why,h},i)=>'<label class=item style="text-transform:none;letter-spacing:0;font-size:15px;padding:12px 0"><input type=checkbox checked id=c'+i+'><div>'+h+' · '+esc(a.t)+'<br><span class=muted>'+why+'</span></div></label>').join('')+btn('Apply selected','applyIdeas("'+k+'")','primary'):'<p>Nothing to schedule. Add a priority or an unfinished task, or choose a day with open hours and no all-day holiday.</p>')+'<p class=muted>Local suggestions use your entries here. Each timed entry occupies one hour. For AI proposals, use Sheets &amp; sync.</p>')}
+function applyIdeas(k){ideas.forEach(({a,h},i)=>{if($('#c'+i).checked){if(a.type)Object.assign(a,{rolls:(a.rolls||0)+(a.k<k?1:0),k,h});else A.push({k,h,t:a.t,type:'Task'})}});save();go(3,new Date(k+'T12:00'))}
+/* cloud */
+let busy=false,base=null,drafts={},dismiss=[],statusText='Connecting…',generation=0,conflicts=[],storageOk=true
+const uid=a=>a.cell?'goal-'+a.cell:a.ref||(a.uid??=crypto.randomUUID()),copy=x=>JSON.parse(JSON.stringify(x)),same=(x,y)=>JSON.stringify(x)===JSON.stringify(y)
+function snapshot(){return copy({records:Object.fromEntries(A.map(a=>[uid(a),a])),modes:prefs,moves})}
+function use(s){
+dates=s.dates;bank=s.bank;menu=s.menu;schedule=s.schedule;plan=s.areas.map(t=>[t]);drafts=s.drafts
+$('#warn').textContent=s.skipped?.length?'Not shown, please fix in the sheet: '+s.skipped.join(', '):''
+}
+try{let saved=JSON.parse(localStorage.folioPlanner||'null');if(saved){base=saved.base;A=Object.values(saved.local.records);prefs=saved.local.modes;moves=saved.local.moves||{};base.moves??={};dismiss=saved.dismiss;use(saved)}}catch{}
+function cache(){
+try{localStorage.folioPlanner=JSON.stringify({base,local:snapshot(),dismiss,drafts,dates,bank,menu,schedule,areas:plan.map(p=>p[0])});storageOk=true}catch{storageOk=false}
+}
+function paintStatus(t=statusText){statusText=t;let n=Object.keys(drafts).length;$('#sync').textContent=t+(n?' · '+n+' to review':'')+(storageOk?'':' · Device cache unavailable')}
+function changed(){generation++;cache();paintStatus('Saving…');sync()}
+function merge(old,local,remote,choose={}){
+let out={records:{},modes:{},moves:{}},issues=[]
+for(let part of ['records','modes','moves'])for(let id of new Set([...Object.keys(old[part]),...Object.keys(local[part]),...Object.keys(remote[part])])){
+let a=old[part][id],b=local[part][id],c=remote[part][id],v=c
+if(!same(a,b)&&!same(b,c)){
+if(same(a,c))v=b
+else if(choose[part+id])v=choose[part+id]==='device'?b:c
+else issues.push({part,id,b,c})
+}
+if(v!==undefined)out[part][id]=v
+}
+return {out,issues}
+}
+let choices={},choiceRev=-1
+async function sync(){
+if(busy||modal.open)return
+busy=true
+let g=generation
+try{
+for(let retry=0;retry<3;retry++){
+let r=await fetch('/api/folio',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+if(!r.ok||!r.headers.get('content-type')?.includes('application/json')){paintStatus('Check sign-in or sheet · Retry');return}
+let s=await r.json()
+if(g!==generation||modal.open)return
+if(!base){base={records:s.records,modes:s.modes,moves:s.moves};A=Object.values(copy(s.records));prefs=copy(s.modes);moves=copy(s.moves);use(s);render()}
+if(s.rev!==choiceRev)choices={}
+choiceRev=s.rev
+let {out,issues}=merge(base,snapshot(),s,choices)
+conflicts=issues
+if(issues.length){paintStatus('Resolve edits');return}
+if(!same(out.records,s.records)||!same(out.modes,s.modes)||!same(out.moves,s.moves)||dismiss.length){
+let sent=dismiss.slice()
+let w=await fetch('/api/folio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...out,rev:s.rev,dismiss:sent}),signal:AbortSignal.timeout(12000)})
+if(w.status===409)continue
+if(!w.ok){paintStatus('Save failed · Retry');return}
+s=await w.json()
+dismiss=dismiss.filter(id=>!sent.includes(id))
+if(g!==generation||modal.open){cache();return}
+}
+let update=!same(snapshot(),out)||!same([dates,menu,bank,schedule,plan],[s.dates,s.menu,s.bank,s.schedule,s.areas.map(x=>[x])]);use(s)
+base=out;choices={};drafts=s.drafts
+if(update){A=Object.values(copy(out.records));prefs=copy(out.modes);moves=copy(out.moves);render()}
+cache();paintStatus('Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));return
+}
+paintStatus('Retrying…')
+}catch{paintStatus('Offline · Retry')}finally{busy=false;if(g!==generation)setTimeout(sync,100)}
+}
+function resolveConflict(n,key){
+let c=conflicts[n];choices[c.part+c.id]=key;modal.close()
+if(n+1<conflicts.length)conflict(n+1);else sync()
+}
+function conflict(n){
+let c=conflicts[n],desc=x=>x?typeof x==='string'?esc(x):esc([x.k,x.h,x.t,x.done?'Completed':''].join(' ')):'Deleted'
+show('Choose one version','<p>On this device · '+desc(c.b)+'</p>'+btn('Keep device version',"resolveConflict("+n+",'device')")+'<p>Synced · '+desc(c.c)+'</p>'+btn('Keep synced version',"resolveConflict("+n+",'cloud')"))
+}
+function inbox(){if(!base)return sync();
+if(conflicts.length)return conflict(0)
+let ids=Object.keys(drafts)
+show('Google Sheets','<p class=muted>'+esc(statusText)+' · Updates every 15 seconds while open. Edits sync after saving.</p>'+btn('Sync now','modal.close();sync()')+'<p>Ask your assistant to add proposals to the Proposals tab. Review them here.</p>'+btn('Open sheet',"window.open('https://docs.google.com/spreadsheets/d/__BOOK__/edit','_blank','noopener')")+'<p class=muted>Calendar dates come from this workbook.</p><h2>Review inbox</h2>'+(ids.length?ids.map((id,n)=>'<section><p>'+esc(drafts[id].reason)+'</p>'+drafts[id].items.map((i,j)=>'<div class=item><input type=checkbox id="pick'+n+'x'+j+'" checked><span>'+esc(i.date+' '+i.hour+' · '+i.type+' · '+i.title)+(i.original?'<br>Move from '+esc(JSON.parse(i.original).k+' '+JSON.parse(i.original).h):'')+'</span></div>').join('')+btn('Apply selected','decide('+n+',true)','primary')+btn('Dismiss draft','decide('+n+',false)','danger')+'</section>').join(''):'<p>No pending suggestions.</p>'))
+}
+function decide(n,apply){
+let id=Object.keys(drafts)[n],d=drafts[id],next=copy(A)
+if(apply){
+let picked=d.items.filter((i,j)=>$('#pick'+n+'x'+j).checked)
+if(!picked.length)return
+for(let i of picked){
+let a=i.existing_id&&next.find(x=>uid(x)===i.existing_id)
+if(i.existing_id&&(!a||JSON.stringify(a)!==i.original))return alert('A task has changed. Request a fresh proposal.')
+if(next.some(x=>x!==a&&x.k===i.date&&(x.t===i.title||i.hour&&x.h===i.hour&&!x.done)))return alert('An entry already exists or the hour is occupied. Untick that suggestion.')
+if(a){if(a.k<i.date)a.rolls=(a.rolls||0)+1;a.k=i.date;a.h=i.hour}
+else next.push({uid:crypto.randomUUID(),k:i.date,t:i.title,h:i.hour,type:i.type})
+}
+A=next
+}
+delete drafts[id];dismiss.push({id,apply});save()
+}
+if(base)render();else $('main').textContent='Opening your Google Sheet…'
+paintStatus();sync()
+setInterval(()=>{if(!document.hidden)sync()},15000)
+window.addEventListener('online',sync)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
+
+</script></html>

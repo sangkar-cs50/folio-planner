@@ -1,0 +1,10 @@
+{
+  "name": "folio-planner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cd app && node test.mjs",
+    "preview": "node scripts/preview.mjs"
+  }
+}
